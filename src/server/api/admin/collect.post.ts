@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { requireAccess } from '../../utils/access'
+import { requireAdmin } from '../../utils/auth'
 import { collectPrices } from '../../utils/collector'
 
 const bodySchema = z.object({
@@ -13,7 +13,7 @@ const bodySchema = z.object({
 
 /** Runs collection on demand — for backfills and for retrying a failed cron. */
 export default defineEventHandler(async (event) => {
-  await requireAccess(event)
+  await requireAdmin(event)
   const db = useDatabase(event)
 
   const body = await readValidatedBody(event, (raw) => bodySchema.safeParse(raw ?? {}))

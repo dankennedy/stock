@@ -1,7 +1,7 @@
-import { requireAccess } from '../../../utils/access'
+import { requireAdmin } from '../../../utils/auth'
 
 export default defineEventHandler(async (event) => {
-  await requireAccess(event)
+  await requireAdmin(event)
   const db = useDatabase(event)
 
   const id = getRouterParam(event, 'id')

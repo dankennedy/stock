@@ -24,6 +24,13 @@ export const RANGE_LABELS: Record<Range, string> = {
   max: 'Max',
 }
 
+/**
+ * Everything is displayed in GBP. Non-GBP tickers keep their source currency in
+ * the database and are converted on read, using the FX rate for each bar's own
+ * date (see fx_rates and getBars).
+ */
+export const DISPLAY_CURRENCY = 'GBP'
+
 export interface Ticker {
   /** Stable slug used as the primary key and in URLs, e.g. `btc-gbp`. */
   id: string
@@ -31,7 +38,11 @@ export interface Ticker {
   provider: ProviderId
   /** The symbol as the provider expects it, e.g. `AVCT.L` or `bitcoin`. */
   providerSymbol: string
-  /** ISO currency of the *stored* close values, after `scale` is applied. */
+  /**
+   * ISO currency of the values as *stored*, after `scale` is applied. This is
+   * the source currency (USD for TSLA), not the display currency — the API
+   * converts to GBP on the way out.
+   */
   currency: string
   market: Market
   /**
@@ -42,7 +53,10 @@ export interface Ticker {
   enabled: boolean
 }
 
-/** One daily bar. `date` is a UTC calendar day, `YYYY-MM-DD`. */
+/**
+ * One daily bar, with prices already converted to GBP using that date's FX
+ * rate. `date` is a UTC calendar day, `YYYY-MM-DD`.
+ */
 export interface PriceBar {
   date: string
   open: number | null
@@ -54,6 +68,8 @@ export interface PriceBar {
 
 export interface TickerSeries {
   ticker: Ticker
+  /** Always 'GBP'. Present so the client never has to assume. */
+  displayCurrency: string
   bars: PriceBar[]
   /** Derived summary for the requested range. Null when there is no data. */
   summary: {

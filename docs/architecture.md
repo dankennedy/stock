@@ -93,17 +93,36 @@ The SVG coordinate space is passed in as `width`, because the viewBox scales to
 the container: a coordinate space far from the real rendered width makes strokes
 hairline-thin and label text illegible. Cards use 360; the detail page uses 1040.
 
+## Currency
+
+Every figure is shown in GBP to two decimal places. Non-GBP tickers keep their
+**source currency in the database** and are converted on read, using the rate
+for each bar's own date from the `fx_rates` table (ADR-011). So a Tesla chart
+shows what the position was worth in sterling at the time, not what today's rate
+would make of an old dollar price.
+
+Rates are forward-filled from the most recent earlier date, because FX does not
+quote every day. Bars with no rate at or before their date are dropped rather
+than converted with an invented rate.
+
+Note the two distinct mechanisms: `scale` is a **unit** conversion inside one
+currency applied at ingest (pence → pounds), while FX is a **currency**
+conversion applied at read. Neither touches volume.
+
 ## Admin and auth
 
-`/admin` sits behind Cloudflare Access. Every `/api/admin/*` route independently
-verifies the `Cf-Access-Jwt-Assertion` JWT against the team's JWKS —
-belt-and-braces, because the edge policy is the only thing stopping direct
-Worker access otherwise (a preview URL or a later custom hostname would bypass
-it).
+`/admin` is gated by Google sign-in restricted to a single verified email
+address (ADR-012). Successful sign-in issues a first-party, HttpOnly session
+cookie valid for 12 hours.
 
-`requireAccess` **fails closed**: if the team domain or audience is unset it
-returns 503 rather than allowing the request. A missing secret can never
-silently open the admin surface.
+Every `/api/admin/*` route calls `requireAdmin` as its first statement — hiding
+the UI is convenience, the route guard is the control. The allow-list is
+re-checked on each request, so changing it immediately invalidates live
+sessions.
+
+`requireAdmin` **fails closed**: missing configuration returns 503 rather than
+allowing the request, and a session secret under 32 characters is refused. A
+missing secret can never silently open the admin surface.
 
 Adding a ticker verifies the symbol against the provider _before_ writing the
 row, so a typo cannot leave a permanently blank card. Removal is a soft delete

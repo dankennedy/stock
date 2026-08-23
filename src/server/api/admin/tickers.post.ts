@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Ticker } from '#shared/types'
 import { getProvider } from '#providers/index'
-import { requireAccess } from '../../utils/access'
+import { requireAdmin } from '../../utils/auth'
 import { upsertBars } from '../../utils/queries'
 
 const bodySchema = z.object({
@@ -22,7 +22,7 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-  await requireAccess(event)
+  await requireAdmin(event)
   const db = useDatabase(event)
 
   const body = await readValidatedBody(event, (raw) => bodySchema.safeParse(raw))

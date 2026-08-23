@@ -1,0 +1,9 @@
+# Copy to .dev.vars for local development. .dev.vars is gitignored.
+# These values only need to be real if you are exercising the Google sign-in
+# flow end to end; any non-empty placeholder is enough for the rest of the app.
+NUXT_GOOGLE_CLIENT_ID=local-test-client-id.apps.googleusercontent.com
+NUXT_GOOGLE_CLIENT_SECRET=local-test-secret
+# Must be at least 32 characters. Generate with: openssl rand -base64 48
+NUXT_SESSION_SECRET=local-development-session-secret-not-for-production
+# The one Google account permitted to administer the app.
+NUXT_ALLOWED_EMAIL=you@example.com

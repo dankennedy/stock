@@ -15,13 +15,13 @@ Deployed 2026-08-23 with 4,344 daily bars loaded across the three seed tickers.
 Automated deploys are verified: a merge to `main` migrates D1, deploys and
 smoke-tests successfully.
 
-**Still outstanding:** Cloudflare Access for `/admin`, so those routes currently
-return 503. Covered in step 6 below.
+**Still outstanding:** Google sign-in secrets for `/admin`, so those routes
+currently return 503. Covered in step 6 below.
 
 ## One-time Cloudflare setup
 
 Steps 1–5 and 7 are **done**. They are kept for rebuilding from scratch. Only
-step 6 (Cloudflare Access) is outstanding, and it needs a browser.
+step 6 (Google sign-in) is outstanding, and it needs a browser.
 
 ### 1. Authenticate Wrangler
 
@@ -52,7 +52,9 @@ pnpm backfill --years 5
 pnpm wrangler d1 execute stock --remote --file=.data/backfill.sql
 ```
 
-Roughly 4,300 rows across the three seed tickers. Idempotent — safe to re-run.
+Roughly 5,600 rows: ~4,300 price bars across the three seed tickers, plus ~1,300
+daily USD→GBP rates so non-sterling prices can be converted at each bar's own
+date. Idempotent — safe to re-run.
 
 ### 5. First deploy
 
@@ -63,26 +65,50 @@ pnpm deploy
 
 Note the `*.workers.dev` URL it prints.
 
-### 6. Protect /admin with Cloudflare Access
+### 6. Set up Google sign-in for /admin
 
-In the Cloudflare dashboard, under **Zero Trust → Access → Applications**:
+The admin area is gated by Google OAuth restricted to a single account
+(ADR-012). Four secrets are needed.
 
-1. Add a **self-hosted** application covering the Worker hostname, with paths
-   `/admin` and `/api/admin/*`.
-2. Add a policy: action **Allow**, rule **Emails** → your email address.
-3. From the application's overview, copy the **Application Audience (AUD) tag**.
-4. Note your team domain — `<team>.cloudflareaccess.com`.
+**Create the OAuth client** at
+[console.cloud.google.com](https://console.cloud.google.com/apis/credentials):
 
-Then set the two Worker secrets:
+1. Create a project if you have none.
+2. **APIs & Services → OAuth consent screen**: choose **External**, add your own
+   Google account as a **Test user**, and set the app name. There is no need to
+   publish or get verified — with one test user, the app can stay in Testing.
+   Scopes are just `openid`, `email` and `profile`, all non-sensitive.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID**,
+   type **Web application**.
+4. Add these **Authorised redirect URIs** — they must match exactly:
+   - `https://stock.dankennedy.workers.dev/api/auth/callback`
+   - `http://localhost:8787/api/auth/callback` (only for local testing)
+5. Copy the client ID and client secret.
+
+**Set the Worker secrets:**
 
 ```bash
-pnpm wrangler secret put NUXT_ACCESS_TEAM_DOMAIN   # e.g. myteam.cloudflareaccess.com
-pnpm wrangler secret put NUXT_ACCESS_AUD           # the AUD tag
+pnpm wrangler secret put NUXT_GOOGLE_CLIENT_ID
+pnpm wrangler secret put NUXT_GOOGLE_CLIENT_SECRET
+pnpm wrangler secret put NUXT_ALLOWED_EMAIL      # the one permitted address
+openssl rand -base64 48 | pnpm wrangler secret put NUXT_SESSION_SECRET
 ```
 
-Until both are set, every `/api/admin/*` route returns **503** by design —
-`requireAccess` fails closed so a missing secret can never expose the admin
-surface.
+`NUXT_SESSION_SECRET` signs the session cookie and must be at least 32
+characters; the app refuses to start sign-in with anything shorter. Rotating it
+invalidates every existing session, which is the fastest way to force a sign-out
+everywhere.
+
+`NUXT_ALLOWED_EMAIL` is deliberately a secret rather than a committed constant:
+this repository is public and a personal address does not belong in it. It is
+re-checked on every request, so changing it immediately kills a live session.
+
+Until all four are set, `/api/admin/*` returns **503** — failing closed, so a
+missing secret can never expose the admin surface. Once set, an anonymous
+request returns **401** and `/admin` shows a sign-in button.
+
+**For local development**, copy `.dev.vars.example` to `.dev.vars`. Placeholder
+values are fine unless you are testing the real Google round trip.
 
 ### 7. Wire up CI deploys
 

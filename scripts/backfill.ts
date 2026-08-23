@@ -17,15 +17,19 @@ interface SeedTicker {
   id: string
   provider: 'yahoo'
   providerSymbol: string
+  /** Source currency as stored. Non-GBP tickers need an FX series too. */
+  currency: string
   scale: number
 }
 
 // Mirrors SEED_TICKERS in src/shared/tickers.ts.
 const TICKERS: SeedTicker[] = [
-  { id: 'btc-gbp', provider: 'yahoo', providerSymbol: 'BTC-GBP', scale: 1 },
-  { id: 'avct-l', provider: 'yahoo', providerSymbol: 'AVCT.L', scale: 0.01 },
-  { id: 'tsla', provider: 'yahoo', providerSymbol: 'TSLA', scale: 1 },
+  { id: 'btc-gbp', provider: 'yahoo', providerSymbol: 'BTC-GBP', currency: 'GBP', scale: 1 },
+  { id: 'avct-l', provider: 'yahoo', providerSymbol: 'AVCT.L', currency: 'GBP', scale: 0.01 },
+  { id: 'tsla', provider: 'yahoo', providerSymbol: 'TSLA', currency: 'USD', scale: 1 },
 ]
+
+const DISPLAY_CURRENCY = 'GBP'
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36'
@@ -52,6 +56,45 @@ interface Bar {
   low: number | null
   close: number
   volume: number | null
+}
+
+/** Fetches daily closes for any Yahoo symbol, price or FX pair. */
+async function fetchCloses(symbol: string): Promise<Array<{ date: string; close: number }>> {
+  const url = new URL(
+    `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}`,
+  )
+  url.searchParams.set('interval', '1d')
+  url.searchParams.set('range', `${years}y`)
+
+  const response = await fetch(url, { headers: { 'user-agent': USER_AGENT } })
+  if (!response.ok) throw new Error(`${symbol}: HTTP ${response.status}`)
+
+  const payload = (await response.json()) as {
+    chart: {
+      error: { description: string } | null
+      result: Array<{
+        timestamp?: number[]
+        indicators: { quote?: Array<{ close?: Array<number | null> }> }
+      }> | null
+    }
+  }
+
+  if (payload.chart.error) throw new Error(`${symbol}: ${payload.chart.error.description}`)
+  const result = payload.chart.result?.[0]
+  if (!result) throw new Error(`${symbol}: empty result`)
+
+  const timestamps = result.timestamp ?? []
+  const closes = result.indicators.quote?.[0]?.close ?? []
+  const byDate = new Map<string, { date: string; close: number }>()
+
+  for (const [index, seconds] of timestamps.entries()) {
+    const close = closes[index]
+    if (close === null || close === undefined || !Number.isFinite(close) || close <= 0) continue
+    const date = new Date(seconds * 1000).toISOString().slice(0, 10)
+    byDate.set(date, { date, close })
+  }
+
+  return [...byDate.values()].toSorted((a, b) => a.date.localeCompare(b.date))
 }
 
 async function fetchBars(ticker: SeedTicker): Promise<Bar[]> {
@@ -145,6 +188,28 @@ for (const ticker of TICKERS) {
       `ON CONFLICT (ticker_id, date) DO UPDATE SET
   open = excluded.open, high = excluded.high, low = excluded.low,
   close = excluded.close, volume = excluded.volume;`,
+      '',
+    )
+  }
+}
+
+// FX series for every non-GBP source currency, so the read-time conversion has
+// a rate for each bar's own date.
+const quotes = [...new Set(TICKERS.map((t) => t.currency).filter((c) => c !== DISPLAY_CURRENCY))]
+
+for (const quote of quotes) {
+  const symbol = `${quote}${DISPLAY_CURRENCY}=X`
+  const rates = await fetchCloses(symbol)
+  console.info(`${symbol}: ${rates.length} rates (${rates[0]?.date} .. ${rates.at(-1)?.date})`)
+  total += rates.length
+
+  const CHUNK = 500
+  for (let index = 0; index < rates.length; index += CHUNK) {
+    const rows = rates.slice(index, index + CHUNK).map((r) => `('${quote}','${r.date}',${r.close})`)
+    lines.push(
+      'INSERT INTO fx_rates (quote, date, rate) VALUES',
+      `${rows.join(',\n')}`,
+      'ON CONFLICT (quote, date) DO UPDATE SET rate = excluded.rate;',
       '',
     )
   }

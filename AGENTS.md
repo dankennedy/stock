@@ -55,9 +55,15 @@ batches). Do not "fix" them with `Promise.all`.
 
 ## Conventions
 
-- Money is stored in the ticker's **stored currency**, already normalised. LSE
-  symbols quote pence, so `AVCT.L` carries `scale: 0.01`. `scale` applies to
-  prices, never to volume.
+- **Two different normalisations, easy to confuse.** `scale` is a **unit**
+  conversion within one currency, applied at **ingest** — LSE symbols quote
+  pence, so `AVCT.L` carries `scale: 0.01`. FX is a **currency** conversion,
+  applied at **read** via the `fx_rates` table using each bar's own date.
+  Neither is ever applied to volume, which is a unit count.
+- **Everything is displayed in GBP to two decimal places.** `formatPrice` and
+  `formatAxisValue` take a value only — there is no currency argument. Tickers
+  keep their source currency in the database; the API converts on the way out
+  and reports `displayCurrency`.
 - Dates are UTC calendar days as `YYYY-MM-DD`. Use `toIsoDay`, never local time.
 - `prices` has a composite primary key `(ticker_id, date)`, so every write is an
   upsert and collection is idempotent. Re-running a day is always safe.
@@ -66,8 +72,13 @@ batches). Do not "fix" them with `Promise.all`.
   `src/providers/index.ts`.
 - One chart, one series, one price axis. Never plot two tickers on shared axes —
   BTC (~~£57,000) and Avacta (~~£0.68) have no common scale.
-- Admin routes must call `requireAccess(event)` as their first statement. It
-  fails closed: unconfigured Access returns 503, not open access.
+- Admin routes must call `requireAdmin(event)` as their first statement. It
+  fails closed: missing configuration returns 503, not open access; anonymous
+  callers get 401. Hiding UI is convenience — the route guard is the control.
+- Auth is Google OAuth restricted to one address, held in `NUXT_ALLOWED_EMAIL`.
+  **Never hardcode the permitted address** — this repository is public.
+  `getAdminSession` is named to avoid colliding with h3's auto-imported
+  `getSession`.
 - Frontend text is English-only here; this is a personal project, not a CMAC
   repo, so the multi-locale rule from the global instructions does not apply.
 

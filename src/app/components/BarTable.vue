@@ -2,7 +2,7 @@
 import type { PriceBar } from '#shared/types'
 import { formatDate, formatPrice } from '#shared/format'
 
-const props = defineProps<{ bars: PriceBar[]; currency: string; limit?: number }>()
+const props = defineProps<{ bars: PriceBar[]; limit?: number }>()
 
 /** Newest first, because the recent end is what people check. */
 const rows = computed(() => props.bars.toReversed().slice(0, props.limit ?? 30))
@@ -26,10 +26,10 @@ const rows = computed(() => props.bars.toReversed().slice(0, props.limit ?? 30))
       <tbody>
         <tr v-for="bar in rows" :key="bar.date">
           <td>{{ formatDate(bar.date) }}</td>
-          <td>{{ bar.open === null ? '—' : formatPrice(bar.open, currency) }}</td>
-          <td>{{ bar.high === null ? '—' : formatPrice(bar.high, currency) }}</td>
-          <td>{{ bar.low === null ? '—' : formatPrice(bar.low, currency) }}</td>
-          <td>{{ formatPrice(bar.close, currency) }}</td>
+          <td>{{ bar.open === null ? '—' : formatPrice(bar.open) }}</td>
+          <td>{{ bar.high === null ? '—' : formatPrice(bar.high) }}</td>
+          <td>{{ bar.low === null ? '—' : formatPrice(bar.low) }}</td>
+          <td>{{ formatPrice(bar.close) }}</td>
         </tr>
       </tbody>
     </table>
