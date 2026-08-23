@@ -17,8 +17,11 @@ historical charts with selectable timeframes.
 
 - **Node 26** (`.nvmrc`). Nuxt 4.5 requires `^22.19 || ^24.11 || >=26`.
 - **All source lives under `src/`.** `srcDir` is `src/app`, `serverDir` is
-  `src/server` — both set explicitly in `nuxt.config.ts`. Do not add source
-  outside `src/` (except `scripts/` and `tests/`).
+  `src/server`, `dir.public` is `src/public` — all set explicitly in
+  `nuxt.config.ts`. Tests live in `src/tests/`. The only top-level directories
+  are `src/`, `scripts/` (standalone operational scripts) and `docs/`;
+  everything else at the root is configuration. Do not add source outside
+  `src/`.
 - **TypeScript is pinned to 6.x, not 7.** `vue-tsc` 3.3.x cannot run against
   TypeScript 7 — TS7's native package dropped the `./lib/tsc` export that
   vue-tsc requires. Upgrading TypeScript will break `pnpm typecheck`. See
@@ -101,7 +104,7 @@ git config core.sshCommand "ssh -F /dev/null -i ~/.ssh/id_ed25519 -o IdentitiesO
 
 `-F /dev/null` is load-bearing: without it, ssh still offers the work key from
 the global config and GitHub authenticates as the wrong account. If a push fails
-with *"Permission to dankennedy/stock.git denied to dankennedycmac"*, this
+with _"Permission to dankennedy/stock.git denied to dankennedycmac"_, this
 setting has been lost — re-apply it.
 
 Note also that the `gh` CLI's active account is separate from SSH: this machine

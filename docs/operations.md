@@ -1,8 +1,25 @@
 # Operations
 
+## Current deployment
+
+|                       |                                                               |
+| --------------------- | ------------------------------------------------------------- |
+| URL                   | https://stock.dankennedy.workers.dev                          |
+| Worker                | `stock`                                                       |
+| D1 database           | `stock` — `617948f8-c72b-45b5-b7d7-7cad5f50b6f9`, region WEUR |
+| Cron                  | `30 22 * * *` (22:30 UTC daily)                               |
+| workers.dev subdomain | `dankennedy`                                                  |
+
+Deployed 2026-08-23 with 4,344 daily bars loaded across the three seed tickers.
+
+**Still outstanding:** Cloudflare Access for `/admin` (so those routes currently
+return 503), and `CLOUDFLARE_API_TOKEN` in GitHub so the deploy workflow can
+run. Both are covered below.
+
 ## One-time Cloudflare setup
 
-These steps need a browser login and are not automated.
+Steps 1–5 are **done**. They are kept for rebuilding from scratch. Steps 6 and 7
+are outstanding and need a browser.
 
 ### 1. Authenticate Wrangler
 
@@ -75,13 +92,16 @@ Create an API token at **My Profile → API Tokens** with permissions:
 | Account · D1                 | Edit                                        |
 | Account · Workers KV Storage | Edit (Wrangler uses it for asset manifests) |
 
-Then in the GitHub repository:
+Then add it to the repository:
 
-- **Settings → Secrets and variables → Actions → Secrets**
-  - `CLOUDFLARE_API_TOKEN`
-  - `CLOUDFLARE_ACCOUNT_ID`
-- **Variables**
-  - `APP_URL` — the deployed base URL, used by the smoke test
+```bash
+gh secret set CLOUDFLARE_API_TOKEN --repo dankennedy/stock
+```
+
+`CLOUDFLARE_ACCOUNT_ID` and the `APP_URL` variable are **already set**. Note
+that a Wrangler OAuth session cannot mint API tokens (the
+`/user/tokens/permission_groups` endpoint returns 9109 Unauthorized), so this
+step has to go through the dashboard.
 
 The `deploy` workflow targets a `production` environment; create it under
 **Settings → Environments** if you want an approval gate.

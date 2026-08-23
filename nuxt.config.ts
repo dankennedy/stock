@@ -7,6 +7,7 @@ export default defineNuxtConfig({
   // All application source lives under src/ (see docs/repo-map.md).
   srcDir: 'src/app',
   serverDir: 'src/server',
+  dir: { public: 'src/public' },
 
   css: ['~/assets/css/main.css'],
 

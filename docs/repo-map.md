@@ -18,14 +18,15 @@ stock/
 ├── docs/                      This directory
 ├── scripts/
 │   └── backfill.ts            Standalone: fetches history, emits SQL for wrangler
-├── tests/
-│   ├── format.test.ts         Currency/percent/axis/date formatting
-│   ├── summarise.test.ts      Range summary maths, incl. divide-by-zero
-│   └── yahoo.test.ts          Adapter parsing, scaling, dedupe, error paths
 ├── .github/workflows/
 │   ├── ci.yml                 PRs: lint, typecheck, test, build
 │   └── deploy.yml             main: check, migrate D1, deploy, smoke-test
 └── src/
+    ├── tests/                 Vitest specs (config stays at the root)
+    │   ├── format.test.ts     Currency/percent/axis/date formatting
+    │   ├── summarise.test.ts  Range summary maths, incl. divide-by-zero
+    │   └── yahoo.test.ts      Adapter parsing, scaling, dedupe, error paths
+    ├── public/                Static assets served at the site root
     ├── shared/                Isomorphic — safe on client and server
     │   ├── types.ts           Ticker, PriceBar, Range, RANGE_DAYS, TickerSeries
     │   ├── tickers.ts         SEED_TICKERS (mirrors src/db/seed.sql)
@@ -69,6 +70,10 @@ stock/
             └── BarTable.vue              Accessible table view of the bars
 ```
 
+Only three directories sit at the top level: `src/` (all source, tests
+included), `scripts/` (standalone operational scripts) and `docs/`. Everything
+else at the root is configuration.
+
 ## Commands
 
 ```bash
@@ -82,7 +87,9 @@ pnpm preview                 # wrangler dev — the only mode with a D1 binding
 
 ## Key facts
 
-- Worker name: `stock`. D1 database name: `stock`, binding `DB`.
+- Live at **https://stock.dankennedy.workers.dev**.
+- Worker name: `stock`. D1 database name: `stock`, binding `DB`, id
+  `617948f8-c72b-45b5-b7d7-7cad5f50b6f9`.
 - Cron: `30 22 * * *` (22:30 UTC daily), declared in **both** `wrangler.jsonc`
   and `nuxt.config.ts`.
 - Bundle size at first deploy: ~776 kB raw / ~263 kB gzip.
