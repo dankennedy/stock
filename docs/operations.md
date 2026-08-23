@@ -12,14 +12,16 @@
 
 Deployed 2026-08-23 with 4,344 daily bars loaded across the three seed tickers.
 
-**Still outstanding:** Cloudflare Access for `/admin` (so those routes currently
-return 503), and `CLOUDFLARE_API_TOKEN` in GitHub so the deploy workflow can
-run. Both are covered below.
+Automated deploys are verified: a merge to `main` migrates D1, deploys and
+smoke-tests successfully.
+
+**Still outstanding:** Cloudflare Access for `/admin`, so those routes currently
+return 503. Covered in step 6 below.
 
 ## One-time Cloudflare setup
 
-Steps 1–5 are **done**. They are kept for rebuilding from scratch. Steps 6 and 7
-are outstanding and need a browser.
+Steps 1–5 and 7 are **done**. They are kept for rebuilding from scratch. Only
+step 6 (Cloudflare Access) is outstanding, and it needs a browser.
 
 ### 1. Authenticate Wrangler
 
@@ -98,10 +100,18 @@ Then add it to the repository:
 gh secret set CLOUDFLARE_API_TOKEN --repo dankennedy/stock
 ```
 
-`CLOUDFLARE_ACCOUNT_ID` and the `APP_URL` variable are **already set**. Note
-that a Wrangler OAuth session cannot mint API tokens (the
-`/user/tokens/permission_groups` endpoint returns 9109 Unauthorized), so this
-step has to go through the dashboard.
+All three (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `APP_URL`) are
+**already set**, and a deploy has run green through them.
+
+Two notes for when the token is next rotated:
+
+- A Wrangler OAuth session **cannot** mint API tokens — the
+  `/user/tokens/permission_groups` endpoint returns 9109 Unauthorized. The token
+  must be created in the dashboard.
+- `gh secret set` takes the secret _name_ as its argument and reads the _value_
+  from stdin. Never pass a token as the argument: it becomes the secret's name
+  and lands in shell history. Prefer the GitHub web UI, or
+  `gh secret set NAME --repo … < file` followed by `shred -u file`.
 
 The `deploy` workflow targets a `production` environment; create it under
 **Settings → Environments** if you want an approval gate.
