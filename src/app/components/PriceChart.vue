@@ -5,7 +5,6 @@ import { formatAxisValue, formatDate, formatPrice } from '#shared/format'
 
 const props = defineProps<{
   bars: PriceBar[]
-  currency: string
   /** Accessible description; the card title already names the series. */
   label: string
   /**
@@ -19,7 +18,7 @@ const props = defineProps<{
 
 // The right gutter is reserved for the value labels, so the plot never runs
 // underneath them and the labels need no halo to stay legible.
-const PADDING = { top: 14, right: 58, bottom: 24, left: 10 }
+const PADDING = { top: 14, right: 74, bottom: 24, left: 10 }
 
 const width = computed(() => props.width ?? 360)
 const height = computed(() => props.height ?? 190)
@@ -155,7 +154,7 @@ const tickShortDate = (date: string) =>
           <rect width="150" height="40" rx="6" />
           <text x="10" y="16" class="tooltip-date">{{ formatDate(hovered.date) }}</text>
           <text x="10" y="32" class="tooltip-value">
-            {{ formatPrice(hovered.close, currency) }}
+            {{ formatPrice(hovered.close) }}
           </text>
         </g>
       </template>
@@ -169,7 +168,7 @@ const tickShortDate = (date: string) =>
         class="axis-label"
         text-anchor="end"
       >
-        {{ formatAxisValue(tick.value, currency, bounds.max) }}
+        {{ formatAxisValue(tick.value) }}
       </text>
 
       <text

@@ -17,10 +17,13 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
-    // Cloudflare Access team domain + application AUD, used to verify the
-    // Cf-Access-Jwt-Assertion header on /admin routes. Set via Worker secrets.
-    accessTeamDomain: '',
-    accessAud: '',
+    // Google OAuth for the single permitted admin account. All four are set as
+    // Worker secrets — the allowed address in particular must not be committed,
+    // since this repository is public. See docs/operations.md.
+    googleClientId: '',
+    googleClientSecret: '',
+    sessionSecret: '',
+    allowedEmail: '',
   },
 
   nitro: {

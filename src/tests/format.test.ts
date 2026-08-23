@@ -2,21 +2,25 @@ import { describe, expect, it } from 'vitest'
 import { formatAxisValue, formatPercent, formatPrice, toIsoDay } from '#shared/format'
 
 describe('formatPrice', () => {
-  it('drops decimals for large values and adds them for small ones', () => {
-    expect(formatPrice(56_760.28, 'GBP')).toBe('£56,760')
-    expect(formatPrice(362.86, 'USD')).toBe('$362.86')
-    // Sub-£1 equities (Avacta) would round to £0.68 vs £0.6800 — the extra
-    // digits matter when a penny move is 1.5% of the price.
-    expect(formatPrice(0.68, 'GBP')).toBe('£0.6800')
+  it('always renders GBP to exactly two decimal places', () => {
+    expect(formatPrice(56_760.28)).toBe('£56,760.28')
+    expect(formatPrice(362.86)).toBe('£362.86')
+    expect(formatPrice(0.68)).toBe('£0.68')
+    // Sub-penny values round rather than gaining extra digits.
+    expect(formatPrice(0.6849)).toBe('£0.68')
+    expect(formatPrice(0)).toBe('£0.00')
+  })
+
+  it('renders negatives without losing the currency symbol', () => {
+    expect(formatPrice(-12.5)).toBe('-£12.50')
   })
 })
 
 describe('formatAxisValue', () => {
-  it('uses one precision across a whole axis, chosen from the maximum', () => {
-    const axisMax = 1.98
-    expect(formatAxisValue(1.98, 'GBP', axisMax)).toBe('£1.98')
-    // Without a shared precision this tick would render as £0.1490.
-    expect(formatAxisValue(0.149, 'GBP', axisMax)).toBe('£0.15')
+  it('matches formatPrice, so an axis never mixes precisions', () => {
+    for (const value of [1.98, 0.149, 92_515.35, 0]) {
+      expect(formatAxisValue(value)).toBe(formatPrice(value))
+    }
   })
 })
 

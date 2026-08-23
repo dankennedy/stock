@@ -3,12 +3,40 @@ import type { Ticker } from '#shared/types'
 
 useHead({ title: 'Manage tickers — Stock' })
 
+interface Identity {
+  email: string
+  name?: string
+}
+
 /**
- * This page is only reachable through Cloudflare Access, and every /api/admin
- * route independently verifies the Access JWT. There is no client-side auth
- * here by design — see docs/operations.md.
+ * Sign-in is Google OAuth restricted to one account. This page only reflects
+ * session state for the UI — every /api/admin route independently verifies the
+ * session cookie, so hiding the form is convenience, not the control.
  */
-const { data, error, refresh } = await useFetch<{ tickers: Ticker[] }>('/api/admin/tickers')
+const { data: session, refresh: refreshSession } = await useFetch<{ identity: Identity | null }>(
+  '/api/auth/me',
+)
+
+const signedIn = computed(() => Boolean(session.value?.identity))
+
+const { data, error, refresh } = await useFetch<{ tickers: Ticker[] }>('/api/admin/tickers', {
+  // Skip the request entirely when anonymous, so a 401 is not treated as a fault.
+  immediate: false,
+})
+
+watch(
+  signedIn,
+  (value) => {
+    if (value) refresh()
+  },
+  { immediate: true },
+)
+
+async function signOut() {
+  await $fetch('/api/auth/logout', { method: 'POST' })
+  await refreshSession()
+  data.value = undefined
+}
 
 const form = reactive({
   id: '',
@@ -91,14 +119,28 @@ const scaleHint = computed(() =>
 <template>
   <main class="page">
     <p class="back"><NuxtLink to="/">← All tickers</NuxtLink></p>
-    <h1>Manage tickers</h1>
-    <p class="subtitle">Protected by Cloudflare Access.</p>
+    <div class="page-header">
+      <h1>Manage tickers</h1>
+      <p v-if="signedIn" class="subtitle signed-in">
+        {{ session?.identity?.email }}
+        <button type="button" class="link-button" @click="signOut">Sign out</button>
+      </p>
+    </div>
 
-    <p v-if="error" class="error">
-      {{ error.statusMessage ?? error.message }}
-    </p>
+    <!-- Anonymous: the only thing on offer is signing in. -->
+    <section v-if="!signedIn" class="card signin">
+      <h2>Sign in required</h2>
+      <p class="muted">
+        This area is restricted to a single Google account. Everything else on the site is public.
+      </p>
+      <a class="button-link" href="/api/auth/login?redirect=/admin">Sign in with Google</a>
+    </section>
 
     <template v-else>
+      <p v-if="error" class="error">
+        {{ error.statusMessage ?? error.message }}
+      </p>
+
       <p v-if="message" :class="message.kind === 'ok' ? 'ok' : 'error'">{{ message.text }}</p>
 
       <section class="card">
@@ -254,6 +296,33 @@ button:disabled {
   grid-column: 1 / -1;
   font-size: 12px;
   margin: 0;
+}
+
+.signed-in {
+  display: inline-flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.signin {
+  max-width: 520px;
+}
+
+.signin p {
+  font-size: 13px;
+  margin: 0 0 16px;
+}
+
+.button-link {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 550;
+  padding: 9px 16px;
+  border-radius: 6px;
+  background: var(--series-1);
+  color: #fff;
+  text-decoration: none;
 }
 
 .ok {

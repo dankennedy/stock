@@ -143,7 +143,7 @@ and must be kept in step with the migrations.
 
 ## ADR-009 — Cloudflare Access for the admin surface
 
-**Date:** 2026-08-23 · **Status:** accepted
+**Date:** 2026-08-23 · **Status:** **superseded by ADR-012**
 
 The dashboard is public; ticker management is not. Access enforces the policy at
 the edge, and the Worker additionally verifies the JWT against the team JWKS.
@@ -171,3 +171,86 @@ standalone — it imports nothing from `src/`, so it runs with plain `node`.
 
 **Consequence:** the seed ticker list is duplicated in `scripts/backfill.ts` and
 must be kept in step with `src/shared/tickers.ts`.
+
+---
+
+## ADR-011 — Everything displayed in GBP, converted at read time
+
+**Date:** 2026-08-23 · **Status:** accepted
+
+The dashboard shows every figure in GBP to two decimal places. Non-GBP tickers
+keep their **source currency in the database** and are converted on the way out,
+using the FX rate for each bar's own date.
+
+A new `fx_rates` table holds daily `GBP per 1 unit of quote` rates, collected
+from Yahoo's `USDGBP=X` pair — which quotes GBP per USD directly, so no
+reciprocal arithmetic and no compounding rounding.
+
+**Converted on read rather than at ingest**, because:
+
+- the source data stays intact and auditable — you can always see what Tesla
+  actually closed at in dollars,
+- a wrong or revised rate can be corrected by re-collecting FX, without
+  re-fetching years of prices,
+- the display currency stays a presentation choice rather than being baked
+  irreversibly into storage.
+
+Rates are **forward-filled** from the most recent earlier rate, because FX does
+not quote every calendar day — there are Fridays with no quote, and crypto bars
+exist on weekends. Bars with no rate at or before their date are dropped rather
+than converted with a fabricated rate; in practice this cannot happen, as the FX
+series starts before any price series it converts.
+
+Volume is a unit count, not money, and is never converted — same rule as
+`scale`.
+
+**Consequence:** two distinct normalisation mechanisms, which must not be
+confused. `scale` is a **unit** conversion within one currency, applied at
+ingest (GBX → GBP). FX is a **currency** conversion, applied at read. A failed
+FX collection marks the run `partial`, because conversion silently falls back to
+the last known rate and a stale rate must stay visible.
+
+---
+
+## ADR-012 — Google sign-in restricted to one account, replacing Cloudflare Access
+
+**Date:** 2026-08-23 · **Status:** accepted · **Supersedes ADR-009**
+
+The admin area is gated by a first-party session cookie, issued only after
+Google asserts an identity whose **verified** email matches a single configured
+address.
+
+Replaces Cloudflare Access (ADR-009) at the user's request. The trade-off is
+real and worth stating: Access rejected unauthorised traffic at the edge before
+it reached the Worker, whereas this runs auth inside the application. In
+exchange, the whole flow is visible in the repository, there is no Zero Trust
+dashboard to configure, and the permitted account is a single config value.
+
+Implementation notes, all security-relevant:
+
+- **OAuth authorization-code flow** with a client secret. `state` guards CSRF and
+  `nonce` binds the returned `id_token` to the redirect we initiated; both live
+  in a signed, 10-minute, HttpOnly cookie, so no server-side session store is
+  needed.
+- **The `id_token` is verified** against Google's JWKS — signature, issuer and
+  audience — not merely decoded.
+- **`email_verified` must be true.** An unverified address could be claimed by
+  someone who does not own it.
+- **The allow-list is re-checked on every request**, not just at sign-in, so
+  changing it immediately invalidates a live session.
+- **Sessions last 12 hours** and are HttpOnly, `SameSite=Lax`, and `Secure` over
+  HTTPS.
+- **Post-login redirects are restricted** to same-site absolute paths, so
+  `?redirect=` cannot bounce a signed-in user off-origin. Backslashes are
+  rejected too, since browsers may normalise them to slashes.
+- **Fails closed.** Missing configuration returns 503, never open access, and a
+  session secret shorter than 32 characters is refused.
+
+**The permitted address is configuration, not source.** This repository is
+public, and a personal email address does not belong in it — it is set as the
+`NUXT_ALLOWED_EMAIL` Worker secret.
+
+**Consequence:** four secrets to configure instead of two
+(`NUXT_GOOGLE_CLIENT_ID`, `NUXT_GOOGLE_CLIENT_SECRET`, `NUXT_SESSION_SECRET`,
+`NUXT_ALLOWED_EMAIL`), and a Google Cloud OAuth client whose redirect URI must
+match the deployment exactly.

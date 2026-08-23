@@ -1,5 +1,6 @@
 import type { PriceBar, Range, Ticker, TickerSeries } from '#shared/types'
-import { RANGE_DAYS } from '#shared/types'
+import { DISPLAY_CURRENCY, RANGE_DAYS } from '#shared/types'
+import type { FxRate } from '#providers/fx'
 
 /** Row shape as stored in D1 — snake_case, integers for booleans. */
 interface TickerRow {
@@ -48,20 +49,60 @@ function rangeStart(range: Range, today = new Date()): string | null {
   return start.toISOString().slice(0, 10)
 }
 
-export async function getBars(db: D1Database, tickerId: string, range: Range): Promise<PriceBar[]> {
-  const from = rangeStart(range)
+const SELECT_COLUMNS = 'date, open, high, low, close, volume'
 
-  const statement = from
-    ? db
-        .prepare(
-          'SELECT date, open, high, low, close, volume FROM prices WHERE ticker_id = ? AND date >= ? ORDER BY date',
-        )
-        .bind(tickerId, from)
-    : db
-        .prepare(
-          'SELECT date, open, high, low, close, volume FROM prices WHERE ticker_id = ? ORDER BY date',
-        )
-        .bind(tickerId)
+/**
+ * Converts to GBP using the rate for each bar's own date, forward-filled from
+ * the most recent earlier rate — FX does not quote on every calendar day, and a
+ * crypto bar on a Sunday still needs a rate.
+ *
+ * Bars with no rate at or before their date are dropped rather than converted
+ * with a fabricated rate. In practice this cannot happen: the FX series starts
+ * earlier than any price series it converts.
+ *
+ * Volume is a unit count, not money, so it is never converted.
+ */
+const CONVERTED_SELECT = `
+  SELECT date,
+         open * rate  AS open,
+         high * rate  AS high,
+         low * rate   AS low,
+         close * rate AS close,
+         volume
+  FROM (
+    SELECT p.date, p.open, p.high, p.low, p.close, p.volume,
+           (SELECT f.rate FROM fx_rates f
+             WHERE f.quote = ?1 AND f.date <= p.date
+             ORDER BY f.date DESC LIMIT 1) AS rate
+    FROM prices p
+    WHERE p.ticker_id = ?2`
+
+export async function getBars(db: D1Database, ticker: Ticker, range: Range): Promise<PriceBar[]> {
+  const from = rangeStart(range)
+  const needsConversion = ticker.currency !== DISPLAY_CURRENCY
+
+  let statement: D1PreparedStatement
+
+  if (needsConversion) {
+    // Parameter order is fixed by the ?1/?2/?3 placeholders in CONVERTED_SELECT.
+    statement = from
+      ? db
+          .prepare(`${CONVERTED_SELECT} AND p.date >= ?3) WHERE rate IS NOT NULL ORDER BY date`)
+          .bind(ticker.currency, ticker.id, from)
+      : db
+          .prepare(`${CONVERTED_SELECT}) WHERE rate IS NOT NULL ORDER BY date`)
+          .bind(ticker.currency, ticker.id)
+  } else {
+    statement = from
+      ? db
+          .prepare(
+            `SELECT ${SELECT_COLUMNS} FROM prices WHERE ticker_id = ? AND date >= ? ORDER BY date`,
+          )
+          .bind(ticker.id, from)
+      : db
+          .prepare(`SELECT ${SELECT_COLUMNS} FROM prices WHERE ticker_id = ? ORDER BY date`)
+          .bind(ticker.id)
+  }
 
   const { results } = await statement.all<PriceBar>()
   return results
@@ -95,8 +136,35 @@ export async function getSeries(
   ticker: Ticker,
   range: Range,
 ): Promise<TickerSeries> {
-  const bars = await getBars(db, ticker.id, range)
-  return { ticker, bars, summary: summarise(bars) }
+  const bars = await getBars(db, ticker, range)
+  // Summaries are derived from the converted bars, so highs, lows and the
+  // percentage change are all GBP-consistent.
+  return { ticker, displayCurrency: DISPLAY_CURRENCY, bars, summary: summarise(bars) }
+}
+
+/** Upserts daily FX rates for one quote currency. Idempotent, like prices. */
+export async function upsertFxRates(
+  db: D1Database,
+  quote: string,
+  rates: FxRate[],
+): Promise<number> {
+  if (rates.length === 0) return 0
+
+  const statement = db.prepare(
+    `INSERT INTO fx_rates (quote, date, rate) VALUES (?, ?, ?)
+     ON CONFLICT (quote, date) DO UPDATE SET rate = excluded.rate`,
+  )
+
+  const CHUNK = 200
+  let written = 0
+
+  for (let index = 0; index < rates.length; index += CHUNK) {
+    const chunk = rates.slice(index, index + CHUNK)
+    await db.batch(chunk.map((entry) => statement.bind(quote, entry.date, entry.rate)))
+    written += chunk.length
+  }
+
+  return written
 }
 
 /**

@@ -35,15 +35,19 @@ useHead({ title: () => (data.value ? `${data.value.ticker.label} — Stock` : 'S
         <div>
           <h1>{{ data.ticker.label }}</h1>
           <p class="subtitle">
-            {{ data.ticker.providerSymbol }} · {{ data.ticker.currency }} ·
-            {{ data.ticker.market }} · via {{ data.ticker.provider }}
+            {{ data.ticker.providerSymbol }} ·
+            <template v-if="data.ticker.currency === data.displayCurrency">
+              {{ data.displayCurrency }}
+            </template>
+            <template v-else>
+              {{ data.ticker.currency }} → {{ data.displayCurrency }} at each date's rate
+            </template>
+            · {{ data.ticker.market }} · via {{ data.ticker.provider }}
           </p>
         </div>
 
         <div v-if="data.summary" class="stat">
-          <span class="hero tabular">{{
-            formatPrice(data.summary.last, data.ticker.currency)
-          }}</span>
+          <span class="hero tabular">{{ formatPrice(data.summary.last) }}</span>
           <span class="delta-row">
             <DeltaBadge :percent="data.summary.changePercent" />
             <span class="muted">over {{ RANGE_LABELS[range] }}</span>
@@ -56,19 +60,13 @@ useHead({ title: () => (data.value ? `${data.value.ticker.label} — Stock` : 'S
       </div>
 
       <div class="card">
-        <PriceChart
-          :bars="data.bars"
-          :currency="data.ticker.currency"
-          :label="data.ticker.label"
-          :width="1040"
-          :height="340"
-        />
+        <PriceChart :bars="data.bars" :label="data.ticker.label" :width="1040" :height="340" />
       </div>
 
       <!-- The table is the accessible equivalent of the chart, not an extra. -->
       <details class="card table-card">
         <summary>Show the underlying data ({{ data.bars.length }} bars)</summary>
-        <BarTable :bars="data.bars" :currency="data.ticker.currency" :limit="120" />
+        <BarTable :bars="data.bars" :limit="120" />
       </details>
     </template>
   </main>

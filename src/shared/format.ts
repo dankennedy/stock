@@ -1,33 +1,24 @@
-const CURRENCY_LOCALE: Record<string, string> = { GBP: 'en-GB', USD: 'en-US', EUR: 'de-DE' }
-
 /**
- * Formats a price. Crypto and low-priced equities need more precision than the
- * usual two decimal places, so the fraction digits scale with magnitude.
+ * Every figure in the UI is GBP to two decimal places — including axis ticks, so
+ * a single axis can never mix precisions.
  */
-export function formatPrice(value: number, currency: string): string {
-  const digits = Math.abs(value) >= 1000 ? 0 : Math.abs(value) >= 1 ? 2 : 4
-  return new Intl.NumberFormat(CURRENCY_LOCALE[currency] ?? 'en-GB', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value)
+const GBP = new Intl.NumberFormat('en-GB', {
+  style: 'currency',
+  currency: 'GBP',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
+export function formatPrice(value: number): string {
+  return GBP.format(value)
 }
 
 /**
- * Formats a value for an axis tick. Precision is chosen once from the axis
- * maximum and applied to every tick, so a single axis never mixes "£1.98" with
- * "£0.1490".
+ * Axis ticks use the same formatting as everything else. Kept as a separate
+ * function so the chart's call sites stay explicit about what they are labelling.
  */
-export function formatAxisValue(value: number, currency: string, axisMax: number): string {
-  const magnitude = Math.abs(axisMax)
-  const digits = magnitude >= 1000 ? 0 : magnitude >= 10 ? 1 : magnitude >= 1 ? 2 : 4
-  return new Intl.NumberFormat(CURRENCY_LOCALE[currency] ?? 'en-GB', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value)
+export function formatAxisValue(value: number): string {
+  return GBP.format(value)
 }
 
 export function formatPercent(value: number): string {

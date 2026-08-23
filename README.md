@@ -52,9 +52,10 @@ pnpm build && pnpm preview          # http://localhost:8787
 ## Architecture at a glance
 
 ```
-Cron (22:30 UTC daily) ─→ prices:collect task ─→ provider adapter ─→ D1
-                                                                     │
-Browser ─→ Nuxt SSR on Workers ─→ /api/series, /api/prices/:id ──────┘
+Cron (22:30 UTC daily) ─→ prices:collect ─→ provider adapters ─→ D1
+                                            (prices + FX)        │
+                                                                 │ convert to GBP
+Browser ─→ Nuxt SSR on Workers ─→ /api/series, /api/prices/:id ──┘  at each date's rate
 ```
 
 - `src/providers/` — one adapter per data source behind a single interface
@@ -71,7 +72,7 @@ persistent context for future work — start with
 Merging to `main` runs lint, typecheck, tests and build, applies D1 migrations,
 deploys the Worker, and smoke-tests `/api/health`. See
 [`docs/operations.md`](./docs/operations.md) for the one-time Cloudflare setup
-(D1 database, API token, Cloudflare Access for `/admin`).
+(D1 database, API token, Google sign-in for `/admin`).
 
 ## Data source caveat
 

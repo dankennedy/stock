@@ -14,15 +14,21 @@ defineProps<{ series: TickerSeries; range: Range }>()
         <h2>
           <NuxtLink :to="`/${series.ticker.id}`">{{ series.ticker.label }}</NuxtLink>
         </h2>
+        <!--
+          Show the conversion when the source currency is not GBP, so a Tesla
+          price in pounds is never mistaken for a dollar price.
+        -->
         <p class="symbol muted">
-          {{ series.ticker.providerSymbol }} · {{ series.ticker.currency }}
+          {{ series.ticker.providerSymbol }} ·
+          <template v-if="series.ticker.currency === series.displayCurrency">
+            {{ series.displayCurrency }}
+          </template>
+          <template v-else> {{ series.ticker.currency }} → {{ series.displayCurrency }} </template>
         </p>
       </div>
 
       <div v-if="series.summary" class="stat">
-        <span class="hero tabular">{{
-          formatPrice(series.summary.last, series.ticker.currency)
-        }}</span>
+        <span class="hero tabular">{{ formatPrice(series.summary.last) }}</span>
         <span class="delta-row">
           <DeltaBadge :percent="series.summary.changePercent" />
           <span class="muted window">over {{ RANGE_LABELS[range] }}</span>
@@ -30,15 +36,11 @@ defineProps<{ series: TickerSeries; range: Range }>()
       </div>
     </header>
 
-    <PriceChart
-      :bars="series.bars"
-      :currency="series.ticker.currency"
-      :label="series.ticker.label"
-    />
+    <PriceChart :bars="series.bars" :label="series.ticker.label" />
 
     <footer v-if="series.summary" class="range-row muted">
-      Low {{ formatPrice(series.summary.low, series.ticker.currency) }} · High
-      {{ formatPrice(series.summary.high, series.ticker.currency) }} · {{ series.bars.length }} bars
+      Low {{ formatPrice(series.summary.low) }} · High {{ formatPrice(series.summary.high) }} ·
+      {{ series.bars.length }} bars
     </footer>
   </article>
 </template>

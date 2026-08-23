@@ -34,7 +34,7 @@ describe('yahooProvider', () => {
             result: [
               {
                 meta: { currency: 'GBp', symbol: 'AVCT.L' },
-                // 2026-08-20, 2026-08-21, 2026-08-24
+                // 2025-08-20, 2025-08-21, 2025-08-24
                 timestamp: [1_755_648_000, 1_755_734_400, 1_755_993_600],
                 indicators: {
                   quote: [

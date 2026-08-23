@@ -28,6 +28,23 @@ stack was committed:
 | `BTC-GBP` | 200  | 1,827      | 2021-08-23 → 2026-08-23 | `GBP`             |
 | `TSLA`    | 200  | 1,255      | 2021-08-23 → 2026-08-21 | `USD`             |
 
+## Foreign exchange
+
+Prices are displayed in GBP, so non-sterling tickers need a daily rate. Yahoo's
+`USDGBP=X` pair quotes **GBP per 1 USD** directly — 1,301 daily bars over five
+years — so the stored rate is a plain multiplier with no reciprocal arithmetic.
+
+The FX series starts a day earlier than the price series it converts
+(2021-08-22 vs 2021-08-23), so every bar has a rate at or before its date.
+
+FX does not quote on every calendar day — there are Fridays with no quote, and
+crypto trades at weekends — so rates are forward-filled from the most recent
+earlier date. This is exercised in practice, not theoretical.
+
+Adding a ticker in a new currency requires `<CUR>GBP=X` to exist on Yahoo. The
+collector derives the list of needed FX series from the enabled tickers'
+currencies automatically.
+
 ## The pence problem
 
 Yahoo reports LSE prices in **pence** (`GBp`), not pounds — Avacta came back as

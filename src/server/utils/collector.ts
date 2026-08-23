@@ -1,6 +1,8 @@
 import type { Ticker } from '#shared/types'
+import { DISPLAY_CURRENCY } from '#shared/types'
 import { getProvider } from '#providers/index'
-import { listTickers, upsertBars } from './queries'
+import { fetchFxRates } from '#providers/fx'
+import { listTickers, upsertBars, upsertFxRates } from './queries'
 
 export type CollectionTrigger = 'cron' | 'manual' | 'backfill'
 
@@ -9,6 +11,8 @@ export interface CollectionResult {
   status: 'success' | 'partial' | 'failed'
   rowsWritten: number
   perTicker: Array<{ tickerId: string; rows: number; error?: string }>
+  /** One entry per non-GBP currency in use, e.g. `USD`. */
+  fx: Array<{ quote: string; rows: number; error?: string }>
 }
 
 export interface CollectOptions {
@@ -44,6 +48,24 @@ export async function collectPrices(
   const perTicker: CollectionResult['perTicker'] = []
   let rowsWritten = 0
 
+  // FX first: prices are converted to GBP on read, so a newly collected ticker
+  // in a new currency would otherwise return no bars until the next run.
+  const fx: CollectionResult['fx'] = []
+  for (const quote of currenciesNeedingFx(tickers)) {
+    try {
+      const rates = await fetchFxRates(quote, { from })
+      const rows = await upsertFxRates(db, quote, rates)
+      rowsWritten += rows
+      fx.push({ quote, rows })
+    } catch (error) {
+      fx.push({
+        quote,
+        rows: 0,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
   // Sequential rather than parallel: these are unofficial/rate-limited APIs and
   // a handful of tickers does not justify risking a 429 on every run.
   for (const ticker of tickers) {
@@ -62,12 +84,29 @@ export async function collectPrices(
   }
 
   const failures = perTicker.filter((entry) => entry.error).length
+  const fxFailures = fx.filter((entry) => entry.error).length
+
+  // A failed FX fetch is never "success": conversion silently falls back to the
+  // last known rate, so a stale rate must still be visible as a partial run.
   const status: CollectionResult['status'] =
-    failures === 0 ? 'success' : failures === perTicker.length ? 'failed' : 'partial'
+    failures === perTicker.length && perTicker.length > 0
+      ? 'failed'
+      : failures > 0 || fxFailures > 0
+        ? 'partial'
+        : 'success'
 
-  await closeRun(db, runId, status, rowsWritten, perTicker)
+  await closeRun(db, runId, status, rowsWritten, perTicker, fx)
 
-  return { runId, status, rowsWritten, perTicker }
+  return { runId, status, rowsWritten, perTicker, fx }
+}
+
+/** Distinct source currencies that need a GBP rate. */
+function currenciesNeedingFx(tickers: Ticker[]): string[] {
+  return [
+    ...new Set(
+      tickers.map((ticker) => ticker.currency).filter((currency) => currency !== DISPLAY_CURRENCY),
+    ),
+  ]
 }
 
 async function collectOne(db: D1Database, ticker: Ticker, from: string): Promise<number> {
@@ -107,14 +146,18 @@ async function closeRun(
   status: CollectionResult['status'],
   rowsWritten: number,
   perTicker: CollectionResult['perTicker'],
+  fx: CollectionResult['fx'],
 ): Promise<void> {
   if (runId === null) return
 
-  const errors = perTicker.filter((entry) => entry.error)
+  const errors = [
+    ...perTicker.filter((entry) => entry.error).map((entry) => `${entry.tickerId}: ${entry.error}`),
+    ...fx.filter((entry) => entry.error).map((entry) => `fx ${entry.quote}: ${entry.error}`),
+  ]
   const detail =
     errors.length > 0
-      ? errors.map((entry) => `${entry.tickerId}: ${entry.error}`).join('; ')
-      : `${perTicker.length} ticker(s) collected`
+      ? errors.join('; ')
+      : `${perTicker.length} ticker(s) and ${fx.length} FX series collected`
 
   try {
     await db

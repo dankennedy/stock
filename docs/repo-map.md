@@ -23,9 +23,11 @@ stock/
 │   └── deploy.yml             main: check, migrate D1, deploy, smoke-test
 └── src/
     ├── tests/                 Vitest specs (config stays at the root)
-    │   ├── format.test.ts     Currency/percent/axis/date formatting
+    │   ├── format.test.ts     GBP 2dp formatting, percent, UTC dates
     │   ├── summarise.test.ts  Range summary maths, incl. divide-by-zero
-    │   └── yahoo.test.ts      Adapter parsing, scaling, dedupe, error paths
+    │   ├── yahoo.test.ts      Adapter parsing, scaling, dedupe, error paths
+    │   ├── fx.test.ts         FX pair choice, bad-rate rejection, ordering
+    │   └── urls.test.ts       safeRedirect open-redirect guard
     ├── public/                Static assets served at the site root
     ├── shared/                Isomorphic — safe on client and server
     │   ├── types.ts           Ticker, PriceBar, Range, RANGE_DAYS, TickerSeries
@@ -35,23 +37,30 @@ stock/
     │   ├── types.ts           PriceProvider interface, ProviderError
     │   ├── http.ts            fetchJson with UA + bounded retry/backoff
     │   ├── yahoo.ts           Yahoo chart endpoint (the one in use)
+    │   ├── fx.ts              Daily <CUR>GBP=X rates for currency conversion
     │   ├── coingecko.ts       Fallback for coins Yahoo lacks (365-day cap)
     │   └── index.ts           getProvider registry
     ├── db/
     │   ├── migrations/0001_initial.sql   tickers, prices, collection_runs
+    │   ├── migrations/0002_fx_rates.sql  daily GBP conversion rates
     │   └── seed.sql           Idempotent seed of the three tickers
     ├── server/
     │   ├── utils/db.ts        useDatabase(event) — resolves the D1 binding
     │   ├── utils/queries.ts   listTickers, getSeries, summarise, upsertBars
     │   ├── utils/collector.ts collectPrices — the collection orchestrator
-    │   ├── utils/access.ts    requireAccess — Cloudflare Access JWT verification
+    │   ├── utils/auth.ts      requireAdmin — Google OAuth session, single account
+    │   ├── utils/urls.ts      callbackUrl, safeRedirect (open-redirect guard)
     │   ├── tasks/prices/collect.ts       The cron task
     │   └── api/
     │       ├── health.get.ts             Liveness + last collection run
     │       ├── tickers.get.ts            Enabled tickers
     │       ├── series.get.ts             All tickers for one range (dashboard)
     │       ├── prices/[id].get.ts        One ticker for one range
-    │       └── admin/                    All require Cloudflare Access
+    │       ├── auth/login.get.ts         Starts the Google OAuth flow
+    │       ├── auth/callback.get.ts      Verifies id_token, issues the session
+    │       ├── auth/logout.post.ts       Clears the session cookie
+    │       ├── auth/me.get.ts            Current identity, or null
+    │       └── admin/                    All require requireAdmin (Google session)
     │           ├── tickers.get.ts        Incl. disabled
     │           ├── tickers.post.ts       Add + verify symbol + backfill
     │           ├── tickers/[id].delete.ts Soft delete (?purge=true to drop bars)
@@ -105,7 +114,11 @@ pnpm preview                 # wrangler dev — the only mode with a D1 binding
 tickers(id PK, label, provider, provider_symbol, currency, market, scale, enabled, created_at)
 prices(ticker_id FK, date, open, high, low, close, volume)   PK (ticker_id, date), WITHOUT ROWID
 collection_runs(id PK, started_at, finished_at, trigger, status, rows_written, detail)
+fx_rates(quote, date, rate)                                  PK (quote, date), WITHOUT ROWID
 ```
+
+`fx_rates.rate` is **GBP per 1 unit of `quote`** — a direct multiplier. Prices
+are stored in their source currency and converted on read (ADR-011).
 
 `close` is the only non-null price column — CoinGecko returns a single daily
 price with no OHLC, so those columns are genuinely optional.

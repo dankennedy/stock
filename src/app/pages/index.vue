@@ -25,8 +25,9 @@ const { data, status, error } = await useFetch<{ range: Range; series: TickerSer
       <NuxtLink to="/admin" class="muted admin-link">Manage tickers</NuxtLink>
     </div>
     <p class="subtitle">
-      Daily closes collected once a day. Each chart has its own price axis — the values are not
-      comparable across cards.
+      Daily closes collected once a day, shown in GBP. Non-sterling prices are converted at the rate
+      for each bar's own date. Each chart has its own price axis — the values are not comparable
+      across cards.
     </p>
 
     <div class="toolbar">
