@@ -19,8 +19,8 @@
     {
       "binding": "DB",
       "database_name": "stock",
-      // Replace with the id printed by `wrangler d1 create stock`.
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      // Created 2026-08-23 in region WEUR. Not a secret.
+      "database_id": "617948f8-c72b-45b5-b7d7-7cad5f50b6f9",
       "migrations_dir": "src/db/migrations",
     },
   ],

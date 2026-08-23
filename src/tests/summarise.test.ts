@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PriceBar } from '#shared/types'
-import { summarise } from '../src/server/utils/queries'
+import { summarise } from '../server/utils/queries'
 
 function bar(date: string, close: number): PriceBar {
   return { date, open: null, high: null, low: null, close, volume: null }
