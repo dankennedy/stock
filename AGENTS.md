@@ -80,6 +80,36 @@ batches). Do not "fix" them with `Promise.all`.
 - pnpm build allowlists and overrides live in `pnpm-workspace.yaml`, not
   `package.json`, on pnpm 10+.
 
+## Git workflow
+
+This is a **personal** repository — `dankennedy/stock`, not a CMACGroup one. The
+default branch is `main`, not `develop`, and the CMAC multi-locale and
+develop-targeting rules do not apply here.
+
+`main` is protected: changes go via a pull request, and the `check` job must pass
+before merging. Branches must be up to date with `main`. No approvals are
+required, so you can self-merge. Repository admins can bypass the PR
+requirement, but prefer not to.
+
+**Pushing needs the personal SSH key.** The global `~/.ssh/config` pins
+`github.com` to the work key (`id_ed25519_dankennedycmac`), which has no access
+here. This repository therefore sets a local override:
+
+```
+git config core.sshCommand "ssh -F /dev/null -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes"
+```
+
+`-F /dev/null` is load-bearing: without it, ssh still offers the work key from
+the global config and GitHub authenticates as the wrong account. If a push fails
+with *"Permission to dankennedy/stock.git denied to dankennedycmac"*, this
+setting has been lost — re-apply it.
+
+Note also that the `gh` CLI's active account is separate from SSH: this machine
+has both `dankennedycmac` and `dankennedy` logged in. Use
+`gh auth switch -u dankennedy` for anything touching this repo. The personal
+OAuth token lacks the `workflow` scope, so workflow files cannot be pushed over
+HTTPS — another reason pushes go over SSH.
+
 ## Before you finish
 
 1. `pnpm check && pnpm test && pnpm build`

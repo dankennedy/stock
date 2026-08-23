@@ -88,6 +88,9 @@ pnpm preview                 # wrangler dev — the only mode with a D1 binding
 - Bundle size at first deploy: ~776 kB raw / ~263 kB gzip.
 - Seeded history: 4,344 daily bars across three tickers (5 years).
 - Local D1 state lives in `.wrangler/` (gitignored).
+- Remote: `git@github.com:dankennedy/stock.git` (personal account, public).
+  `main` is protected — PR + passing `check` job required. Pushes need the
+  repo-local `core.sshCommand` override; see AGENTS.md § Git workflow.
 
 ## Data model
 
