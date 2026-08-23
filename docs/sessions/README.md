@@ -1,0 +1,43 @@
+# Session log
+
+One file per working session, named `YYYY-MM-DD-session-NN.md`. Append; never
+rewrite an earlier entry.
+
+The point is that the next session can resume without re-deriving anything, so
+record **state and reasoning**, not a diff — git already has the diff.
+
+## Required shape
+
+```markdown
+# YYYY-MM-DD — Session NN
+
+**Goal:** one line.
+**Outcome:** shipped / partial / blocked.
+
+## What changed
+
+Bullets, with file paths.
+
+## Decisions
+
+New or changed decisions, cross-referenced to docs/decisions.md ADR numbers.
+
+## Verified
+
+What was actually run and observed — commands, results, screenshots. Distinguish
+"tested" from "assumed".
+
+## Left undone
+
+Anything incomplete, and why.
+
+## Next session should
+
+Concrete starting points.
+```
+
+## Index
+
+| Date       | Session                          | Outcome                              | Summary                                                         |
+| ---------- | -------------------------------- | ------------------------------------ | --------------------------------------------------------------- |
+| 2026-08-23 | [01](./2026-08-23-session-01.md) | shipped (deploy pending credentials) | Initial build: Nuxt 4 + D1 + Workers, three tickers, 5y history |

@@ -1,0 +1,88 @@
+# AGENTS.md
+
+Technical context for agents working in this repository. Read this plus
+[`docs/repo-map.md`](./docs/repo-map.md) before exploring — between them they
+cover the structure, tooling and conventions, so you should not need a discovery
+pass.
+
+`CLAUDE.md` is a symlink to this file.
+
+## What this is
+
+A personal price tracker: a daily cron collects closing prices for a chosen list
+of tickers into Cloudflare D1, and a Nuxt 4 app on Cloudflare Workers renders
+historical charts with selectable timeframes.
+
+## Hard constraints
+
+- **Node 26** (`.nvmrc`). Nuxt 4.5 requires `^22.19 || ^24.11 || >=26`.
+- **All source lives under `src/`.** `srcDir` is `src/app`, `serverDir` is
+  `src/server` — both set explicitly in `nuxt.config.ts`. Do not add source
+  outside `src/` (except `scripts/` and `tests/`).
+- **TypeScript is pinned to 6.x, not 7.** `vue-tsc` 3.3.x cannot run against
+  TypeScript 7 — TS7's native package dropped the `./lib/tsc` export that
+  vue-tsc requires. Upgrading TypeScript will break `pnpm typecheck`. See
+  ADR-004 in [`docs/decisions.md`](./docs/decisions.md).
+- **`worker-configuration.d.ts` is generated, not committed.** Run
+  `pnpm wrangler types` after changing `wrangler.jsonc`, and before typechecking
+  in a fresh clone. It supplies `D1Database`, `cloudflare:workers` and `Env`.
+- **The cron expression is defined twice** — `triggers.crons` in
+  `wrangler.jsonc` and `nitro.scheduledTasks` in `nuxt.config.ts`. They must
+  match or the task will not fire.
+
+## Toolchain
+
+| Job       | Tool                   | Command          |
+| --------- | ---------------------- | ---------------- |
+| Lint      | oxlint                 | `pnpm lint`      |
+| Format    | Prettier               | `pnpm format`    |
+| Typecheck | vue-tsc + TypeScript 6 | `pnpm typecheck` |
+| Test      | Vitest                 | `pnpm test`      |
+| Bundle    | Vite 8 (Rolldown/oxc)  | `pnpm build`     |
+| Deploy    | Wrangler               | `pnpm deploy`    |
+
+`pnpm check` runs lint + format check + typecheck.
+
+Vite 8 ships Rolldown (oxc) natively — do **not** add the `rolldown-vite`
+package, which is only a Vite 7→8 migration shim and is deprecated.
+
+`no-await-in-loop` is disabled in `.oxlintrc.json` on purpose: sequential awaits
+are correct throughout (retry backoff, provider rate limiting, chunked D1
+batches). Do not "fix" them with `Promise.all`.
+
+## Conventions
+
+- Money is stored in the ticker's **stored currency**, already normalised. LSE
+  symbols quote pence, so `AVCT.L` carries `scale: 0.01`. `scale` applies to
+  prices, never to volume.
+- Dates are UTC calendar days as `YYYY-MM-DD`. Use `toIsoDay`, never local time.
+- `prices` has a composite primary key `(ticker_id, date)`, so every write is an
+  upsert and collection is idempotent. Re-running a day is always safe.
+- Provider adapters must not leak vendor shapes past `src/providers/`. Add a new
+  source by implementing `PriceProvider` and registering it in
+  `src/providers/index.ts`.
+- One chart, one series, one price axis. Never plot two tickers on shared axes —
+  BTC (~~£57,000) and Avacta (~~£0.68) have no common scale.
+- Admin routes must call `requireAccess(event)` as their first statement. It
+  fails closed: unconfigured Access returns 503, not open access.
+- Frontend text is English-only here; this is a personal project, not a CMAC
+  repo, so the multi-locale rule from the global instructions does not apply.
+
+## Gotchas discovered the hard way
+
+- `pnpm dev` has **no D1 binding**. Anything data-related must run under
+  `pnpm preview` (`wrangler dev`).
+- Yahoo rejects requests without a browser-like `User-Agent`.
+- Yahoo pads non-trading days with `null` closes; those rows are dropped, never
+  interpolated.
+- Intraday responses can return two bars for one calendar day. The adapter keeps
+  the later one.
+- pnpm build allowlists and overrides live in `pnpm-workspace.yaml`, not
+  `package.json`, on pnpm 10+.
+
+## Before you finish
+
+1. `pnpm check && pnpm test && pnpm build`
+2. Update [`docs/decisions.md`](./docs/decisions.md) if you made a real choice.
+3. Append a session entry under [`docs/sessions/`](./docs/sessions/) — see the
+   README there for the required shape. This is how the next session picks up.

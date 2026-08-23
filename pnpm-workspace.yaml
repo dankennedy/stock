@@ -1,0 +1,7 @@
+allowBuilds:
+  esbuild: true
+  workerd: true
+# Native build scripts these packages need (Wrangler's Workers runtime, esbuild).
+onlyBuiltDependencies:
+  - esbuild
+  - workerd

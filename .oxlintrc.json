@@ -1,0 +1,36 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "vue"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "rules": {
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error", "info"]
+      }
+    ],
+    "unicorn/prefer-top-level-await": "off",
+    "unicorn/no-null": "off",
+    "typescript/no-explicit-any": "warn",
+    "typescript/consistent-type-imports": "error",
+    "no-await-in-loop": "off"
+  },
+  "ignorePatterns": [".nuxt", ".output", ".wrangler", "node_modules", "dist"],
+  "overrides": [
+    {
+      "files": ["src/server/**", "scripts/**"],
+      "env": {
+        "browser": false,
+        "node": true
+      }
+    }
+  ]
+}
