@@ -15,7 +15,7 @@ storage, and a Cron Trigger for daily collection.
 | Avacta Group | `AVCT.L`  | GBP (normalised from pence) | Yahoo Finance |
 | Tesla        | `TSLA`    | USD                         | Yahoo Finance |
 
-Plus XRP, Amazon, NVIDIA, Cloudflare and SpaceX. Add more in code; see
+Plus XRP, Amazon, NVIDIA, Cloudflare, SpaceX and Anthropic. Add more in code; see
 [`docs/operations.md`](./docs/operations.md) §6.
 
 ## Quick start

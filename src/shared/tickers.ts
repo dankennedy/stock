@@ -91,4 +91,15 @@ export const SEED_TICKERS: Ticker[] = [
     scale: 1,
     enabled: true,
   },
+  {
+    id: 'ant',
+    label: 'Anthropic',
+    provider: 'yahoo',
+    // Listed on Nasdaq 2026-11-19, so history starts there rather than 5y back.
+    providerSymbol: 'ANT',
+    currency: 'USD',
+    market: 'equity',
+    scale: 1,
+    enabled: true,
+  },
 ]

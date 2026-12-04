@@ -48,3 +48,4 @@ Concrete starting points.
 | 2026-12-04 | [06](./2026-12-04-session-06.md) | shipped                              | Deploy pipeline applies the ticker seed automatically                |
 | 2026-12-04 | [07](./2026-12-04-session-07.md) | shipped                              | Deploy pipeline backfills history for new tickers                    |
 | 2026-12-04 | [08](./2026-12-04-session-08.md) | shipped                              | Dependency updates (pnpm 12, Vitest 5, Actions majors); TS stays 6   |
+| 2026-12-04 | [09](./2026-12-04-session-09.md) | shipped                              | Added Anthropic (ANT)                                                |

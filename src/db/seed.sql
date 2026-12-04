@@ -10,7 +10,8 @@ VALUES
   ('amzn',    'Amazon',        'yahoo', 'AMZN',    'USD', 'equity', 1.0,  1),
   ('nvda',    'NVIDIA',        'yahoo', 'NVDA',    'USD', 'equity', 1.0,  1),
   ('net',     'Cloudflare',    'yahoo', 'NET',     'USD', 'equity', 1.0,  1),
-  ('spcx',    'SpaceX',        'yahoo', 'SPCX',    'USD', 'equity', 1.0,  1)
+  ('spcx',    'SpaceX',        'yahoo', 'SPCX',    'USD', 'equity', 1.0,  1),
+  ('ant',     'Anthropic',     'yahoo', 'ANT',     'USD', 'equity', 1.0,  1)
 ON CONFLICT (id) DO UPDATE SET
   label           = excluded.label,
   provider        = excluded.provider,
