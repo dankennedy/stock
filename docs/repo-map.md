@@ -26,8 +26,7 @@ stock/
     │   ├── format.test.ts     GBP 2dp formatting, percent, UTC dates
     │   ├── summarise.test.ts  Range summary maths, incl. divide-by-zero
     │   ├── yahoo.test.ts      Adapter parsing, scaling, dedupe, error paths
-    │   ├── fx.test.ts         FX pair choice, bad-rate rejection, ordering
-    │   └── urls.test.ts       safeRedirect open-redirect guard
+    │   └── fx.test.ts         FX pair choice, bad-rate rejection, ordering
     ├── public/                Static assets served at the site root
     ├── shared/                Isomorphic — safe on client and server
     │   ├── types.ts           Ticker, PriceBar, Range, RANGE_DAYS, TickerSeries
@@ -48,29 +47,17 @@ stock/
     │   ├── utils/db.ts        useDatabase(event) — resolves the D1 binding
     │   ├── utils/queries.ts   listTickers, getSeries, summarise, upsertBars
     │   ├── utils/collector.ts collectPrices — the collection orchestrator
-    │   ├── utils/auth.ts      requireAdmin — Google OAuth session, single account
-    │   ├── utils/urls.ts      callbackUrl, safeRedirect (open-redirect guard)
     │   ├── tasks/prices/collect.ts       The cron task
     │   └── api/
     │       ├── health.get.ts             Liveness + last collection run
     │       ├── tickers.get.ts            Enabled tickers
     │       ├── series.get.ts             All tickers for one range (dashboard)
-    │       ├── prices/[id].get.ts        One ticker for one range
-    │       ├── auth/login.get.ts         Starts the Google OAuth flow
-    │       ├── auth/callback.get.ts      Verifies id_token, issues the session
-    │       ├── auth/logout.post.ts       Clears the session cookie
-    │       ├── auth/me.get.ts            Current identity, or null
-    │       └── admin/                    All require requireAdmin (Google session)
-    │           ├── tickers.get.ts        Incl. disabled
-    │           ├── tickers.post.ts       Add + verify symbol + backfill
-    │           ├── tickers/[id].delete.ts Soft delete (?purge=true to drop bars)
-    │           └── collect.post.ts       Run collection on demand
+    │       └── prices/[id].get.ts        One ticker for one range
     └── app/
         ├── app.vue
         ├── assets/css/main.css           Design tokens, light + dark
         ├── pages/index.vue               Dashboard (small multiples)
         ├── pages/[id].vue                Ticker detail + data table
-        ├── pages/admin.vue               Ticker management
         └── components/
             ├── PriceChart.vue            Hand-rolled SVG line chart + crosshair
             ├── TickerCard.vue            Card: hero figure, delta, chart

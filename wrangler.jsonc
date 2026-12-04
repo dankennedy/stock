@@ -31,8 +31,4 @@
   "triggers": {
     "crons": ["30 22 * * *"],
   },
-
-  // Auth values are secrets, set with `wrangler secret put`, never vars:
-  //   NUXT_GOOGLE_CLIENT_ID, NUXT_GOOGLE_CLIENT_SECRET,
-  //   NUXT_SESSION_SECRET, NUXT_ALLOWED_EMAIL
 }

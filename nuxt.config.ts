@@ -16,16 +16,6 @@ export default defineNuxtConfig({
     '#providers': fileURLToPath(new URL('./src/providers', import.meta.url)),
   },
 
-  runtimeConfig: {
-    // Google OAuth for the single permitted admin account. All four are set as
-    // Worker secrets — the allowed address in particular must not be committed,
-    // since this repository is public. See docs/operations.md.
-    googleClientId: '',
-    googleClientSecret: '',
-    sessionSecret: '',
-    allowedEmail: '',
-  },
-
   nitro: {
     preset: 'cloudflare_module',
     cloudflare: {

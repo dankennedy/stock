@@ -214,7 +214,7 @@ the last known rate and a stale rate must stay visible.
 
 ## ADR-012 — Google sign-in restricted to one account, replacing Cloudflare Access
 
-**Date:** 2026-08-23 · **Status:** accepted · **Supersedes ADR-009**
+**Date:** 2026-08-23 · **Status:** superseded by ADR-013 · **Supersedes ADR-009**
 
 The admin area is gated by a first-party session cookie, issued only after
 Google asserts an identity whose **verified** email matches a single configured
@@ -254,3 +254,19 @@ public, and a personal email address does not belong in it — it is set as the
 (`NUXT_GOOGLE_CLIENT_ID`, `NUXT_GOOGLE_CLIENT_SECRET`, `NUXT_SESSION_SECRET`,
 `NUXT_ALLOWED_EMAIL`), and a Google Cloud OAuth client whose redirect URI must
 match the deployment exactly.
+
+## ADR-013 — No admin UI; tickers are managed in code
+
+**Date:** 2026-12-04 · **Status:** accepted · **Supersedes ADR-012**
+
+Removed `/admin`, the `/api/admin/*` and `/api/auth/*` routes, Google sign-in
+and the `jose` dependency. Tickers are added by editing the seed list and
+backfill script, then applying both to D1 (operations.md §6).
+
+For a single-user tracker whose ticker list changes rarely, a code change is
+simpler than maintaining an OAuth client, four secrets and an authenticated
+write surface on a public Worker. The sign-in was never configured in
+production, so nothing live is lost.
+
+**Consequence:** the app is read-only. There is no on-demand collection
+endpoint; re-running the idempotent backfill covers that need.

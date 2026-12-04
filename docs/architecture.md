@@ -31,8 +31,7 @@ Everything is one Worker: SSR, the API, and the scheduled handler.
 
 ## Collection
 
-`collectPrices` is the single entry point, used by the cron task, the admin
-"collect now" button, and backfills. It:
+`collectPrices` is the single entry point, used by the cron task. It:
 
 1. Opens a `collection_runs` row with status `running`.
 2. Fetches each enabled ticker **sequentially** — the providers are unofficial
@@ -111,19 +110,5 @@ conversion applied at read. Neither touches volume.
 
 ## Admin and auth
 
-`/admin` is gated by Google sign-in restricted to a single verified email
-address (ADR-012). Successful sign-in issues a first-party, HttpOnly session
-cookie valid for 12 hours.
-
-Every `/api/admin/*` route calls `requireAdmin` as its first statement — hiding
-the UI is convenience, the route guard is the control. The allow-list is
-re-checked on each request, so changing it immediately invalidates live
-sessions.
-
-`requireAdmin` **fails closed**: missing configuration returns 503 rather than
-allowing the request, and a session secret under 32 characters is refused. A
-missing secret can never silently open the admin surface.
-
-Adding a ticker verifies the symbol against the provider _before_ writing the
-row, so a typo cannot leave a permanently blank card. Removal is a soft delete
-by default — history is expensive to re-fetch from an unofficial provider.
+There is none (ADR-013). The app is read-only; tickers are added in code and
+loaded with `seed.sql` plus the backfill script (operations.md §6).
