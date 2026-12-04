@@ -27,6 +27,11 @@ const TICKERS: SeedTicker[] = [
   { id: 'btc-gbp', provider: 'yahoo', providerSymbol: 'BTC-GBP', currency: 'GBP', scale: 1 },
   { id: 'avct-l', provider: 'yahoo', providerSymbol: 'AVCT.L', currency: 'GBP', scale: 0.01 },
   { id: 'tsla', provider: 'yahoo', providerSymbol: 'TSLA', currency: 'USD', scale: 1 },
+  { id: 'xrp-gbp', provider: 'yahoo', providerSymbol: 'XRP-GBP', currency: 'GBP', scale: 1 },
+  { id: 'amzn', provider: 'yahoo', providerSymbol: 'AMZN', currency: 'USD', scale: 1 },
+  { id: 'nvda', provider: 'yahoo', providerSymbol: 'NVDA', currency: 'USD', scale: 1 },
+  { id: 'net', provider: 'yahoo', providerSymbol: 'NET', currency: 'USD', scale: 1 },
+  { id: 'spcx', provider: 'yahoo', providerSymbol: 'SPCX', currency: 'USD', scale: 1 },
 ]
 
 const DISPLAY_CURRENCY = 'GBP'
