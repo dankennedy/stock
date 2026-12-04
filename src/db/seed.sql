@@ -5,7 +5,12 @@ INSERT INTO tickers (id, label, provider, provider_symbol, currency, market, sca
 VALUES
   ('btc-gbp', 'Bitcoin',       'yahoo', 'BTC-GBP', 'GBP', 'crypto', 1.0,  1),
   ('avct-l',  'Avacta Group',  'yahoo', 'AVCT.L',  'GBP', 'equity', 0.01, 1),
-  ('tsla',    'Tesla',         'yahoo', 'TSLA',    'USD', 'equity', 1.0,  1)
+  ('tsla',    'Tesla',         'yahoo', 'TSLA',    'USD', 'equity', 1.0,  1),
+  ('xrp-gbp', 'XRP',           'yahoo', 'XRP-GBP', 'GBP', 'crypto', 1.0,  1),
+  ('amzn',    'Amazon',        'yahoo', 'AMZN',    'USD', 'equity', 1.0,  1),
+  ('nvda',    'NVIDIA',        'yahoo', 'NVDA',    'USD', 'equity', 1.0,  1),
+  ('net',     'Cloudflare',    'yahoo', 'NET',     'USD', 'equity', 1.0,  1),
+  ('spcx',    'SpaceX',        'yahoo', 'SPCX',    'USD', 'equity', 1.0,  1)
 ON CONFLICT (id) DO UPDATE SET
   label           = excluded.label,
   provider        = excluded.provider,

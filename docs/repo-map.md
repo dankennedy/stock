@@ -43,7 +43,7 @@ stock/
     ├── db/
     │   ├── migrations/0001_initial.sql   tickers, prices, collection_runs
     │   ├── migrations/0002_fx_rates.sql  daily GBP conversion rates
-    │   └── seed.sql           Idempotent seed of the three tickers
+    │   └── seed.sql           Idempotent seed of the eight tickers
     ├── server/
     │   ├── utils/db.ts        useDatabase(event) — resolves the D1 binding
     │   ├── utils/queries.ts   listTickers, getSeries, summarise, upsertBars
@@ -102,7 +102,8 @@ pnpm preview                 # wrangler dev — the only mode with a D1 binding
 - Cron: `30 22 * * *` (22:30 UTC daily), declared in **both** `wrangler.jsonc`
   and `nuxt.config.ts`.
 - Bundle size at first deploy: ~776 kB raw / ~263 kB gzip.
-- Seeded history: 4,344 daily bars across three tickers (5 years).
+- Seeded history: 4,344 daily bars across three tickers (5 years); five more
+  added 2026-12-04 (XRP, AMZN, NVDA, NET, SPCX), ~5,700 bars.
 - Local D1 state lives in `.wrangler/` (gitignored).
 - Remote: `git@github.com:dankennedy/stock.git` (personal account, public).
   `main` is protected — PR + passing `check` job required. Pushes need the

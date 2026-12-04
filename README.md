@@ -26,7 +26,7 @@ pnpm install
 pnpm wrangler types                 # generates worker-configuration.d.ts
 
 pnpm db:migrate:local               # create the schema in local D1
-pnpm db:seed:local                  # insert the three seed tickers
+pnpm db:seed:local                  # insert the seed tickers
 pnpm backfill --years 5             # writes .data/backfill.sql from Yahoo
 pnpm wrangler d1 execute stock --local --file=.data/backfill.sql
 

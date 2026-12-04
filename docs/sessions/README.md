@@ -42,3 +42,5 @@ Concrete starting points.
 | ---------- | -------------------------------- | ------------------------------------ | -------------------------------------------------------------------- |
 | 2026-08-23 | [01](./2026-08-23-session-01.md) | shipped (deploy pending credentials) | Initial build: Nuxt 4 + D1 + Workers, three tickers, 5y history      |
 | 2026-08-23 | [02](./2026-08-23-session-02.md) | shipped                              | Flattened top level to src/scripts/docs; deployed live to Cloudflare |
+| 2026-08-23 | [03](./2026-08-23-session-03.md) | shipped                              | GBP display everywhere; Google sign-in for /admin                    |
+| 2026-12-04 | [04](./2026-12-04-session-04.md) | shipped                              | Added XRP, Amazon, NVIDIA, Cloudflare, SpaceX with backfill          |
