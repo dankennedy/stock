@@ -72,13 +72,10 @@ batches). Do not "fix" them with `Promise.all`.
   `src/providers/index.ts`.
 - One chart, one series, one price axis. Never plot two tickers on shared axes —
   BTC (~~£57,000) and Avacta (~~£0.68) have no common scale.
-- Admin routes must call `requireAdmin(event)` as their first statement. It
-  fails closed: missing configuration returns 503, not open access; anonymous
-  callers get 401. Hiding UI is convenience — the route guard is the control.
-- Auth is Google OAuth restricted to one address, held in `NUXT_ALLOWED_EMAIL`.
-  **Never hardcode the permitted address** — this repository is public.
-  `getAdminSession` is named to avoid colliding with h3's auto-imported
-  `getSession`.
+- There is no admin UI, auth or write API (ADR-013). Tickers are added in
+  code: `src/shared/tickers.ts`, `src/db/seed.sql` and `scripts/backfill.ts`
+  must list the same tickers, then seed + backfill the remote D1 per
+  `docs/operations.md` §6. Deploying alone does not apply `seed.sql`.
 - Frontend text is English-only here; this is a personal project, not a CMAC
   repo, so the multi-locale rule from the global instructions does not apply.
 

@@ -20,10 +20,7 @@ const { data, status, error } = await useFetch<{ range: Range; series: TickerSer
 
 <template>
   <main class="page">
-    <div class="page-header">
-      <h1>Tracked prices</h1>
-      <NuxtLink to="/admin" class="muted admin-link">Manage tickers</NuxtLink>
-    </div>
+    <h1>Tracked prices</h1>
     <p class="subtitle">
       Daily closes collected once a day, shown in GBP. Non-sterling prices are converted at the rate
       for each bar's own date. Each chart has its own price axis — the values are not comparable
@@ -49,17 +46,12 @@ const { data, status, error } = await useFetch<{ range: Range; series: TickerSer
     </div>
 
     <p v-if="data && data.series.length === 0" class="muted">
-      No tickers are being tracked yet. Add one from
-      <NuxtLink to="/admin">Manage tickers</NuxtLink>.
+      No tickers are being tracked yet. Add them to <code>src/db/seed.sql</code>.
     </p>
   </main>
 </template>
 
 <style scoped>
-.admin-link {
-  font-size: 13px;
-}
-
 .error {
   color: var(--delta-down);
 }

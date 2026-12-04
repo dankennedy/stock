@@ -60,7 +60,7 @@ applied at ingest:
 `scale` applies to `open`/`high`/`low`/`close` only. **Volume is a share count
 and must never be scaled** — there is a test for this.
 
-The admin form warns when a symbol ends in `.L` and `scale` is still 1.
+A `.L` symbol needs `scale: 0.01`; nothing checks this for you.
 
 ## Living with an unofficial endpoint
 

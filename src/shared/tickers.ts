@@ -1,12 +1,10 @@
 import type { Ticker } from './types'
 
 /**
- * Seed ticker list. This is the source of truth for a fresh database — it is
- * loaded into the `tickers` table by src/db/seed.sql on first deploy.
- *
- * At runtime the database is authoritative, because the protected admin UI can
- * add and remove tickers without a deploy. Keep this list roughly in sync so a
- * rebuilt database starts from a sensible state.
+ * Tracked tickers. Mirrors src/db/seed.sql and the list in scripts/backfill.ts;
+ * keep all three in step. The app reads tickers from D1 at runtime, so a new
+ * entry only appears once seed.sql and the backfill are applied to the remote
+ * database (docs/operations.md).
  */
 export const SEED_TICKERS: Ticker[] = [
   {

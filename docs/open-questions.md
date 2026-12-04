@@ -29,7 +29,7 @@ effectively unreachable, so no retention policy exists yet.
 
 ### Alerting
 
-A failed collection is visible at `/api/health` and in the admin page, but
+A failed collection is visible at `/api/health`, but
 nothing pushes a notification. A Worker email/webhook on `status = 'failed'` is
 the obvious next step if silent gaps become a problem.
 

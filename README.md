@@ -15,7 +15,8 @@ storage, and a Cron Trigger for daily collection.
 | Avacta Group | `AVCT.L`  | GBP (normalised from pence) | Yahoo Finance |
 | Tesla        | `TSLA`    | USD                         | Yahoo Finance |
 
-More can be added from the `/admin` page without a deploy.
+Plus XRP, Amazon, NVIDIA, Cloudflare and SpaceX. Add more in code; see
+[`docs/operations.md`](./docs/operations.md) §6.
 
 ## Quick start
 
@@ -72,7 +73,7 @@ persistent context for future work — start with
 Merging to `main` runs lint, typecheck, tests and build, applies D1 migrations,
 deploys the Worker, and smoke-tests `/api/health`. See
 [`docs/operations.md`](./docs/operations.md) for the one-time Cloudflare setup
-(D1 database, API token, Google sign-in for `/admin`).
+(D1 database, API token).
 
 ## Data source caveat
 
