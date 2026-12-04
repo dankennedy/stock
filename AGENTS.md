@@ -74,8 +74,8 @@ batches). Do not "fix" them with `Promise.all`.
   BTC (~~£57,000) and Avacta (~~£0.68) have no common scale.
 - There is no admin UI, auth or write API (ADR-013). Tickers are added in
   code: `src/shared/tickers.ts`, `src/db/seed.sql` and `scripts/backfill.ts`
-  must list the same tickers, then seed + backfill the remote D1 per
-  `docs/operations.md` §6. Deploying alone does not apply `seed.sql`.
+  must list the same tickers. Every deploy applies `seed.sql` to the remote D1,
+  but not the backfill; run that by hand per `docs/operations.md` §6.
 - Frontend text is English-only here; this is a personal project, not a CMAC
   repo, so the multi-locale rule from the global instructions does not apply.
 

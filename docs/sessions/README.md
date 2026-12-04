@@ -45,3 +45,4 @@ Concrete starting points.
 | 2026-08-23 | [03](./2026-08-23-session-03.md) | shipped                              | GBP display everywhere; Google sign-in for /admin                    |
 | 2026-12-04 | [04](./2026-12-04-session-04.md) | shipped                              | Added XRP, Amazon, NVIDIA, Cloudflare, SpaceX with backfill          |
 | 2026-12-04 | [05](./2026-12-04-session-05.md) | shipped                              | Removed admin page and Google sign-in; tickers managed in code       |
+| 2026-12-04 | [06](./2026-12-04-session-06.md) | shipped                              | Deploy pipeline applies the ticker seed automatically                |
