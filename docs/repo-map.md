@@ -42,7 +42,7 @@ stock/
     ├── db/
     │   ├── migrations/0001_initial.sql   tickers, prices, collection_runs
     │   ├── migrations/0002_fx_rates.sql  daily GBP conversion rates
-    │   └── seed.sql           Idempotent seed of the eight tickers
+    │   └── seed.sql           Idempotent seed of the nine tickers
     ├── server/
     │   ├── utils/db.ts        useDatabase(event) — resolves the D1 binding
     │   ├── utils/queries.ts   listTickers, getSeries, summarise, upsertBars

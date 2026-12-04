@@ -33,6 +33,7 @@ const TICKERS: SeedTicker[] = [
   { id: 'nvda', provider: 'yahoo', providerSymbol: 'NVDA', currency: 'USD', scale: 1 },
   { id: 'net', provider: 'yahoo', providerSymbol: 'NET', currency: 'USD', scale: 1 },
   { id: 'spcx', provider: 'yahoo', providerSymbol: 'SPCX', currency: 'USD', scale: 1 },
+  { id: 'ant', provider: 'yahoo', providerSymbol: 'ANT', currency: 'USD', scale: 1 },
 ]
 
 const DISPLAY_CURRENCY = 'GBP'
