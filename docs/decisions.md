@@ -70,6 +70,9 @@ is a worse trade than a slower typecheck in a Vue app.
 support. Lint and bundling are unaffected — oxlint and Vite 8/Rolldown still
 provide the oxc-based speed.
 
+**Re-checked 2026-12-04:** `vue-tsc` 3.3.14 (latest) still fails against
+TypeScript 7.0.2 with the same `ERR_PACKAGE_PATH_NOT_EXPORTED`. Still pinned.
+
 ---
 
 ## ADR-005 — Vite 8 provides Rolldown/oxc natively; no `rolldown-vite`
