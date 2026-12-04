@@ -72,17 +72,17 @@ Tickers live in code. Add the entry to all three lists, which must stay in step:
 `https://query1.finance.yahoo.com/v8/finance/chart/<SYMBOL>` (needs a
 browser-like `User-Agent`). Then load it into the live database:
 
-Merging to `main` applies `seed.sql` during the deploy, so the ticker appears
-automatically. History is not loaded by the pipeline: until you backfill, the
-card only has what the nightly cron collects (a 7-day window). Load it with:
+Merging to `main` does the rest. The deploy applies `seed.sql`, then backfills
+5 years of history for every enabled ticker with fewer than 30 bars. The
+backfill runs after the smoke test, so a Yahoo failure fails the run without
+blocking the Worker deploy; fix and re-run the workflow, or run it by hand:
 
 ```bash
-pnpm backfill --years 5
+pnpm backfill --years 5 --tickers <id>
 pnpm wrangler d1 execute stock --remote --file=.data/backfill.sql
 ```
 
-To make a ticker live before merging, run `pnpm db:seed:remote` first; the
-dashboard reads tickers from D1, not code.
+Omit `--tickers` to re-pull every ticker; it is idempotent.
 
 ### 7. Wire up CI deploys
 

@@ -71,7 +71,7 @@ persistent context for future work — start with
 ## Deployment
 
 Merging to `main` runs lint, typecheck, tests and build, applies D1 migrations and the ticker seed,
-deploys the Worker, and smoke-tests `/api/health`. See
+deploys the Worker, smoke-tests `/api/health`, and backfills history for new tickers. See
 [`docs/operations.md`](./docs/operations.md) for the one-time Cloudflare setup
 (D1 database, API token).
 

@@ -75,7 +75,8 @@ batches). Do not "fix" them with `Promise.all`.
 - There is no admin UI, auth or write API (ADR-013). Tickers are added in
   code: `src/shared/tickers.ts`, `src/db/seed.sql` and `scripts/backfill.ts`
   must list the same tickers. Every deploy applies `seed.sql` to the remote D1,
-  but not the backfill; run that by hand per `docs/operations.md` §6.
+  then backfills 5y for any enabled ticker with fewer than 30 bars. A ticker
+  missing from `scripts/backfill.ts` is skipped with a warning, not backfilled.
 - Frontend text is English-only here; this is a personal project, not a CMAC
   repo, so the multi-locale rule from the global instructions does not apply.
 

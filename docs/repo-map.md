@@ -20,7 +20,7 @@ stock/
 │   └── backfill.ts            Standalone: fetches history, emits SQL for wrangler
 ├── .github/workflows/
 │   ├── ci.yml                 PRs: lint, typecheck, test, build
-│   └── deploy.yml             main: check, migrate + seed D1, deploy, smoke-test
+│   └── deploy.yml             main: check, migrate + seed D1, deploy, smoke, backfill new
 └── src/
     ├── tests/                 Vitest specs (config stays at the root)
     │   ├── format.test.ts     GBP 2dp formatting, percent, UTC dates
