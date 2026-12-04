@@ -46,3 +46,4 @@ Concrete starting points.
 | 2026-12-04 | [04](./2026-12-04-session-04.md) | shipped                              | Added XRP, Amazon, NVIDIA, Cloudflare, SpaceX with backfill          |
 | 2026-12-04 | [05](./2026-12-04-session-05.md) | shipped                              | Removed admin page and Google sign-in; tickers managed in code       |
 | 2026-12-04 | [06](./2026-12-04-session-06.md) | shipped                              | Deploy pipeline applies the ticker seed automatically                |
+| 2026-12-04 | [07](./2026-12-04-session-07.md) | shipped                              | Deploy pipeline backfills history for new tickers                    |

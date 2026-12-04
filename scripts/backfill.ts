@@ -4,6 +4,7 @@
  * with plain `node` and needs neither a built Worker nor an Access token.
  *
  *   node scripts/backfill.ts --years 5 --out .data/backfill.sql
+ *   node scripts/backfill.ts --tickers xrp-gbp,amzn   # only these ids
  *   pnpm wrangler d1 execute stock --remote --file=.data/backfill.sql
  *
  * Writing SQL rather than calling the deployed API keeps the initial backfill
@@ -43,6 +44,8 @@ const { values } = parseArgs({
   options: {
     years: { type: 'string', default: '5' },
     out: { type: 'string', default: '.data/backfill.sql' },
+    /** Comma-separated ticker ids; omit for all. Unknown ids are skipped. */
+    tickers: { type: 'string' },
   },
 })
 
@@ -52,6 +55,24 @@ const outPath = String(values.out)
 if (!Number.isInteger(years) || years < 1 || years > 20) {
   console.error('--years must be an integer between 1 and 20')
   process.exit(1)
+}
+
+const requested = values.tickers
+  ?.split(',')
+  .map((id) => id.trim())
+  .filter(Boolean)
+
+// An id in D1 but not in TICKERS (e.g. added by hand) cannot be backfilled from
+// here; warn rather than fail so the deploy that calls this still succeeds.
+for (const id of requested ?? []) {
+  if (!TICKERS.some((t) => t.id === id)) console.warn(`${id}: not in TICKERS, skipped`)
+}
+
+const selected = requested ? TICKERS.filter((t) => requested.includes(t.id)) : TICKERS
+
+if (selected.length === 0) {
+  console.info('Nothing to backfill; no file written.')
+  process.exit(0)
 }
 
 interface Bar {
@@ -168,7 +189,7 @@ const lines: string[] = [
 
 let total = 0
 
-for (const ticker of TICKERS) {
+for (const ticker of selected) {
   const bars = await fetchBars(ticker)
   console.info(
     `${ticker.providerSymbol}: ${bars.length} bars (${bars[0]?.date} .. ${bars.at(-1)?.date})`,
@@ -200,7 +221,7 @@ for (const ticker of TICKERS) {
 
 // FX series for every non-GBP source currency, so the read-time conversion has
 // a rate for each bar's own date.
-const quotes = [...new Set(TICKERS.map((t) => t.currency).filter((c) => c !== DISPLAY_CURRENCY))]
+const quotes = [...new Set(selected.map((t) => t.currency).filter((c) => c !== DISPLAY_CURRENCY))]
 
 for (const quote of quotes) {
   const symbol = `${quote}${DISPLAY_CURRENCY}=X`

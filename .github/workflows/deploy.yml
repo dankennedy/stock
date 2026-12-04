@@ -77,3 +77,26 @@ jobs:
           done
           echo "health check never succeeded"
           exit 1
+
+      # Loads history for tickers the seed just added. "New" means fewer than 30
+      # bars, so a ticker the nightly cron has already touched still qualifies.
+      # Runs after the smoke test so a Yahoo outage cannot block a deploy.
+      - name: Backfill new tickers
+        run: |
+          set -euo pipefail
+          ids=$(pnpm -s wrangler d1 execute stock --remote --json --command \
+            "SELECT t.id, count(p.date) AS bars FROM tickers t LEFT JOIN prices p ON p.ticker_id = t.id WHERE t.enabled = 1 GROUP BY t.id HAVING bars < 30" \
+            | jq -r '[.[0].results[].id] | join(",")')
+          if [ -z "$ids" ]; then
+            echo "No new tickers to backfill"
+            exit 0
+          fi
+          echo "Backfilling: $ids"
+          rm -f .data/backfill.sql
+          pnpm backfill --years 5 --tickers "$ids" --out .data/backfill.sql
+          if [ -f .data/backfill.sql ]; then
+            pnpm wrangler d1 execute stock --remote --file=.data/backfill.sql
+          fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
